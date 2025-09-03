@@ -64,7 +64,14 @@ function App() {
   const [status, setStatus] = useState<string>('Idle')
   const [dirty, setDirty] = useState<boolean>(false)
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(false)
+  const editorRef = useRef<any>(null)
   const autoSaveTimer = useRef<number | null>(null)
+  const [chatOpen, setChatOpen] = useState<boolean>(false)
+  const [aiThinking, setAiThinking] = useState<boolean>(false)
+  const [chatInput, setChatInput] = useState<string>('How to join employees with departments?')
+  const [chatMessages, setChatMessages] = useState<{ role: 'user' | 'model'; text: string }[]>([
+    { role: 'model', text: 'Hello! Ask me anything about SQL. I can generate queries and explain results.' }
+  ])
 
   useEffect(() => {
     setPrograms(listPrograms())
@@ -167,6 +174,7 @@ function App() {
   }
 
   const handleEditorMount = useCallback((editor: any, monaco: any) => {
+    editorRef.current = editor
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => {
       handleRun()
     })
@@ -177,7 +185,7 @@ function App() {
 
   return (
     <div className="app">
-      <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
+      <aside className={`sidebar ${sidebarOpen && !chatOpen ? 'open' : ''}`}>
         <div className="sidebar-header">
           <h2>Programs</h2>
           <button onClick={() => { setCurrentId(null); setName('Untitled'); setSql('SELECT * FROM employees;') }}>New</button>
@@ -185,9 +193,22 @@ function App() {
         <ul className="program-list">
           {programs.map((p) => (
             <li key={p.id} className={currentId === p.id ? 'active' : ''} onClick={() => loadProgram(p.id)}>
-              <div className="program-name">{p.name}</div>
-              <div className="program-preview">{preview(p.sql)}</div>
-              <div className="program-updated">{new Date(p.updatedAt).toLocaleString()}</div>
+              <div className="program-item">
+                <div className="program-name">{p.name}</div>
+                <div className="program-preview">{preview(p.sql)}</div>
+                <div className="program-updated">{new Date(p.updatedAt).toLocaleString()}</div>
+              </div>
+              <button 
+                className="delete-program-btn" 
+                onClick={(e) => {
+                  e.stopPropagation()
+                  handleDelete()
+                }}
+                disabled={currentId !== p.id}
+                title="Delete this program"
+              >
+                🗑️
+              </button>
             </li>
           ))}
         </ul>
@@ -201,9 +222,11 @@ function App() {
           <input type="file" accept=".sqlite,.db,.sqlite3,application/octet-stream" onChange={importDb} />
           <button type="button" onClick={exportDb}>Export DB</button>
           <button type="button" onClick={handleSave}>Save (Ctrl+S)</button>
-          <button type="button" onClick={handleDelete} disabled={!currentId}>Delete</button>
           <button type="button" onClick={async () => { setStatus('Resetting DB...'); await resetDatabase(); setStatus('Idle') }}>Reset DB</button>
           <button type="button" className="run" onClick={handleRun} disabled={!isEngineLoaded()}>Run (Ctrl+Enter)</button>
+          <button type="button" className="ai-toggle" onClick={() => setChatOpen((v) => !v)}>
+            {chatOpen ? '🤖 Hide AI' : '✨ AI Assistant'}
+          </button>
         </div>
         <div className="editor">
           <Editor
@@ -220,6 +243,74 @@ function App() {
           <ResultView exec={exec} error={error} />
         </div>
       </main>
+      {chatOpen && (
+        <aside className="chat-panel open">
+          <div className="chat-header"><span>Assistant</span><div className="chat-actions"><button type="button" onClick={() => setChatOpen(false)}>Hide</button></div></div>
+          <div className="chat-body">
+            {chatMessages.map((m, i) => (
+              <div key={i} className={`bubble ${m.role}`}>
+                {m.role === 'model' ? (
+                  <div className="ai-response">
+                    <div dangerouslySetInnerHTML={{
+                      __html: m.text
+                        .replace(/^# (.*$)/gim, '<h1>$1</h1>')
+                        .replace(/^## (.*$)/gim, '<h2>$1</h2>')
+                        .replace(/^### (.*$)/gim, '<h3>$1</h3>')
+                        .replace(/```(\w+)?\n?([\s\S]*?)```/g, '<pre class="code-block"><code class="language-$1">$2</code></pre>')
+                        .replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>')
+                        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                        .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                        .replace(/\n\n/g, '</p><p>')
+                        .replace(/^(?!<[h1-3]|<pre|<code)/gm, '<p>')
+                        .replace(/(?<!>)$/gm, '</p>')
+                    }} />
+                    {m.text.includes('```') && (
+                      <button 
+                        className="apply-code-btn" 
+                        onClick={() => {
+                          const codeMatch = m.text.match(/```(\w+)?\n?([\s\S]*?)```/)
+                          if (codeMatch) {
+                            const code = codeMatch[2].trim()
+                            setSql(code)
+                            if (editorRef.current) {
+                              editorRef.current.setValue(code)
+                            }
+                            setDirty(true)
+                          }
+                        }}
+                      >
+                        Apply Code to Editor
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  m.text
+                )}
+              </div>
+            ))}
+            {aiThinking && <div className="bubble model thinking">Thinking...</div>}
+          </div>
+          <div className="chat-input">
+            <input value={chatInput} onChange={(e) => setChatInput(e.target.value)} placeholder="Send message..." />
+            <button type="button" onClick={async () => {
+              if (!chatInput.trim()) return
+              const next = [...chatMessages, { role: 'user' as const, text: chatInput }]
+              setChatMessages(next)
+              setChatInput('')
+              setAiThinking(true)
+              try {
+                const { chat } = await import('./ai')
+                const reply = await chat(next)
+                setChatMessages([...next, { role: 'model', text: reply }])
+              } catch (e: any) {
+                setChatMessages([...next, { role: 'model', text: e?.message || String(e) }])
+              } finally {
+                setAiThinking(false)
+              }
+            }}>➤</button>
+          </div>
+        </aside>
+      )}
       {sidebarOpen && <div className="backdrop" onClick={() => setSidebarOpen(false)} />}
     </div>
   )
