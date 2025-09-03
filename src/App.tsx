@@ -175,16 +175,6 @@ function App() {
     })
   }, [handleRun, handleSave])
 
-  const getRunnableSql = (editorInstance: any): string => {
-    if (!editorInstance) return sql
-    const selection = editorInstance.getSelection()
-    if (selection && !selection.isEmpty()) {
-      const selected = editorInstance.getModel()?.getValueInRange(selection)
-      if (selected && selected.trim().length > 0) return selected
-    }
-    return sql
-  }
-
   return (
     <div className="app">
       <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
