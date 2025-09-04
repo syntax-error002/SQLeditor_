@@ -5,6 +5,9 @@ import { executeSql, exportDatabase, importDatabase, initEngine, isEngineLoaded,
 import type { ExecutionInfo } from './db'
 import { deleteProgram, getProgram, listPrograms, saveProgram } from './storage'
 import type { SavedProgram } from './storage'
+import { supabase } from './supabase'
+import AuthGate from './AuthGate'
+
 
 type ResultViewProps = {
   exec: ExecutionInfo | null
@@ -18,6 +21,7 @@ function ResultView({ exec, error }: ResultViewProps) {
   if (!exec) {
     return <div className="placeholder">Run a query to see results</div>
   }
+
   return (
     <div className="results">
       <div className="meta">
@@ -72,6 +76,11 @@ function App() {
   const [chatMessages, setChatMessages] = useState<{ role: 'user' | 'model'; text: string }[]>([
     { role: 'model', text: 'Hello! Ask me anything about SQL. I can generate queries and explain results.' }
   ])
+  
+  // Authentication state
+  const [userEmail, setUserEmail] = useState<string | null>(null)
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false)
+  // Authentication dialog state is managed internally by AuthGate component
 
   useEffect(() => {
     setPrograms(listPrograms())
@@ -80,6 +89,31 @@ function App() {
       console.error('Failed to init SQL.js', e)
       setStatus('Error loading engine')
     })
+    
+    // Set up Supabase auth listener
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session) {
+        setUserEmail(session.user?.email || null)
+        setIsAuthenticated(true)
+        // Reload programs when user authenticates
+        setPrograms(listPrograms())
+      } else {
+        setUserEmail(null)
+        setIsAuthenticated(false)
+      }
+    })
+    
+    // Check for existing session
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session) {
+        setUserEmail(session.user?.email || null)
+        setIsAuthenticated(true)
+      }
+    })
+    
+    return () => {
+      subscription.unsubscribe()
+    }
   }, [])
 
   const preview = (text: string) => text.split('\n')[0]?.slice(0, 60) || ''
@@ -183,8 +217,38 @@ function App() {
     })
   }, [handleRun, handleSave])
 
+  const handleSignOut = async () => {
+    try {
+      const { error } = await supabase.auth.signOut()
+      if (error) throw error
+      setIsAuthenticated(false)
+      setUserEmail(null)
+      // Reset application state
+      setCurrentId(null)
+      setName('Untitled')
+      setSql('SELECT * FROM employees;')
+      console.log('User signed out successfully')
+    } catch (error: any) {
+      console.error('Error signing out:', error.message)
+    }
+  }
+
   return (
     <div className="app">
+      {!isAuthenticated ? (
+        <AuthGate onClose={() => {
+          // Check if authentication was successful
+          supabase.auth.getSession().then(({ data: { session } }) => {
+            if (session) {
+              setUserEmail(session.user?.email || null)
+              setIsAuthenticated(true)
+            }
+          })
+        }} />
+      ) : (
+        // Main app content when authenticated
+        // authOpen state is used to control the visibility of the auth dialog
+      <>
       <aside className={`sidebar ${sidebarOpen && !chatOpen ? 'open' : ''}`}>
         <div className="sidebar-header">
           <h2>Programs</h2>
@@ -220,13 +284,17 @@ function App() {
           <div className="spacer" />
           <div className="status" title="Execution status">{status}</div>
           <input type="file" accept=".sqlite,.db,.sqlite3,application/octet-stream" onChange={importDb} />
-          <button type="button" onClick={exportDb}>Export DB</button>
-          <button type="button" onClick={handleSave}>Save (Ctrl+S)</button>
-          <button type="button" onClick={async () => { setStatus('Resetting DB...'); await resetDatabase(); setStatus('Idle') }}>Reset DB</button>
-          <button type="button" className="run" onClick={handleRun} disabled={!isEngineLoaded()}>Run (Ctrl+Enter)</button>
+          <button type="button" title="Export" onClick={exportDb}>⭳</button>
+          <button type="button" title="Save" onClick={handleSave}>💾</button>
+          <button type="button" title="Reset" onClick={async () => { setStatus('Resetting DB...'); await resetDatabase(); setStatus('Idle') }}>⟳</button>
+          <button type="button" className="run" title="Run (Ctrl+Enter)" onClick={handleRun} disabled={!isEngineLoaded()}>▶</button>
           <button type="button" className="ai-toggle" onClick={() => setChatOpen((v) => !v)}>
             {chatOpen ? '🤖 Hide AI' : '✨ AI Assistant'}
           </button>
+          <div className="user-profile">
+            <span className="user-email">{userEmail}</span>
+            <button type="button" className="sign-out" onClick={handleSignOut}>Sign Out</button>
+          </div>
         </div>
         <div className="editor">
           <Editor
@@ -312,6 +380,8 @@ function App() {
         </aside>
       )}
       {sidebarOpen && <div className="backdrop" onClick={() => setSidebarOpen(false)} />}
+      </>
+      )}
     </div>
   )
 }
