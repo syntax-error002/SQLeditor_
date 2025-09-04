@@ -118,7 +118,7 @@ const AuthGate = ({ onClose }: AuthGateProps) => {
       if (error.message?.includes('Failed to fetch') || error.message?.includes('NetworkError')) {
         setError('Unable to connect to authentication service. Please check your internet connection and try again.');
       } else {
-        setError(error.message || 'An error occurred during password reset');
+        setError(error.message || 'error occurred during password reset');
       }
     } finally {
       setLoading(false);
