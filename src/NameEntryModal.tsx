@@ -30,7 +30,7 @@ export default function NameEntryModal({ isOpen, onClose, onSubmit, userEmail }:
     <div className="modal-overlay">
       <div className="name-entry-modal">
         <div className="modal-header">
-          <h2>Welcome!</h2>
+          <h2>Welcome to our ecoSystem</h2>
           <p>Please enter your name to get started</p>
         </div>
         
