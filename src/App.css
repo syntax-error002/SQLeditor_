@@ -162,7 +162,12 @@
   gap: 10px;
   margin-left: 10px;
   padding-left: 10px;
-  border-left: 1px solid var(--border);
+}
+
+.user-name-display {
+  font-weight: 600;
+  color: var(--accent);
+  font-size: 14px;
 }
 
 .user-email {
@@ -203,6 +208,27 @@
 .toolbar .title:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px rgba(108,140,255,0.25);
+}
+
+.toolbar .user-name {
+  width: 120px;
+  background: #0f131c;
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  margin-right: 8px;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.toolbar .user-name:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(108,140,255,0.25);
+}
+
+.toolbar .user-name::placeholder {
+  color: #666;
 }
 
 .toolbar .spacer {
@@ -345,6 +371,192 @@ button:hover {
   transform: translateY(-1px);
   border-color: var(--accent-2);
   box-shadow: 0 8px 18px rgba(94,234,212,0.18);
+}
+
+.toolbar button[title="Submit to Database"] {
+  background: linear-gradient(135deg, #4caf50, #45a049);
+  border-color: #4caf50;
+  color: white;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.toolbar button[title="Submit to Database"]:hover:not(:disabled) {
+  background: linear-gradient(135deg, #45a049, #3d8b40);
+  border-color: #45a049;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
+}
+
+.toolbar button[title="Submit to Database"]:disabled {
+  background: #555;
+  border-color: #666;
+  color: #888;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Name Entry Modal Styles */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+  animation: fadeIn 0.3s ease;
+}
+
+.name-entry-modal {
+  background: linear-gradient(135deg, #1a1f2e 0%, #2a2f3e 100%);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 0;
+  width: 90%;
+  max-width: 480px;
+  box-shadow: 
+    0 20px 40px rgba(0, 0, 0, 0.4),
+    0 0 0 1px rgba(255, 255, 255, 0.05);
+  animation: slideUp 0.3s ease;
+  overflow: hidden;
+}
+
+.modal-header {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  padding: 32px 32px 24px;
+  text-align: center;
+  color: white;
+}
+
+.modal-header h2 {
+  margin: 0 0 8px;
+  font-size: 28px;
+  font-weight: 700;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.modal-header p {
+  margin: 0;
+  font-size: 16px;
+  opacity: 0.9;
+  font-weight: 400;
+}
+
+.modal-form {
+  padding: 32px;
+}
+
+.form-group {
+  margin-bottom: 24px;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 600;
+  color: var(--text);
+  font-size: 14px;
+}
+
+.form-group input {
+  width: 100%;
+  padding: 14px 16px;
+  background: #0f131c;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  color: var(--text);
+  font-size: 16px;
+  transition: all 0.2s ease;
+  box-sizing: border-box;
+}
+
+.form-group input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px rgba(108, 140, 255, 0.2);
+  transform: translateY(-1px);
+}
+
+.form-group input.disabled-input {
+  background: #1a1f2e;
+  color: #666;
+  cursor: not-allowed;
+}
+
+.form-group input::placeholder {
+  color: #666;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  margin-top: 32px;
+}
+
+.modal-actions button {
+  padding: 12px 24px;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 14px;
+  transition: all 0.2s ease;
+  border: 2px solid;
+  cursor: pointer;
+}
+
+.cancel-btn {
+  background: transparent;
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.cancel-btn:hover:not(:disabled) {
+  background: #2a2f3e;
+  border-color: #3a3f4e;
+  transform: translateY(-1px);
+}
+
+.submit-btn {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  border-color: var(--accent);
+  color: white;
+  box-shadow: 0 4px 12px rgba(108, 140, 255, 0.3);
+}
+
+.submit-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(108, 140, 255, 0.4);
+}
+
+.submit-btn:disabled {
+  background: #555;
+  border-color: #666;
+  color: #888;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px) scale(0.95);
+  }
+  to { 
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 /* Subtle scrollbars */

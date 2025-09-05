@@ -6,7 +6,9 @@ import type { ExecutionInfo } from './db'
 import { deleteProgram, getProgram, listPrograms, saveProgram } from './storage'
 import type { SavedProgram } from './storage'
 import { supabase } from './supabase'
+import { fetchUserPrograms, fetchProgramById, saveUserProgram, deleteUserProgram } from './supabasePrograms'
 import AuthGate from './AuthGate'
+import NameEntryModal from './NameEntryModal'
 
 
 type ResultViewProps = {
@@ -80,10 +82,16 @@ function App() {
   // Authentication state
   const [userEmail, setUserEmail] = useState<string | null>(null)
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false)
+  
+  // User name state
+  const [userName, setUserName] = useState<string>('')
+  const [showNameModal, setShowNameModal] = useState<boolean>(false)
+  
+  // Loading state
+  const [isLoading, setIsLoading] = useState<boolean>(false)
   // Authentication dialog state is managed internally by AuthGate component
 
   useEffect(() => {
-    setPrograms(listPrograms())
     setStatus('Loading SQLite engine...')
     initEngine().then(() => warmUpDatabase()).then(() => setStatus('Idle')).catch((e) => {
       console.error('Failed to init SQL.js', e)
@@ -95,11 +103,22 @@ function App() {
       if (session) {
         setUserEmail(session.user?.email || null)
         setIsAuthenticated(true)
+        // Check if this is a first-time user
+        const storedName = localStorage.getItem(`userName_${session.user?.email}`)
+        if (!storedName) {
+          setShowNameModal(true)
+        } else {
+          setUserName(storedName)
+        }
         // Reload programs when user authenticates
-        setPrograms(listPrograms())
+        loadUserPrograms()
       } else {
         setUserEmail(null)
         setIsAuthenticated(false)
+        setUserName('')
+        setShowNameModal(false)
+        // Clear programs when user logs out
+        setPrograms([])
       }
     })
     
@@ -108,6 +127,15 @@ function App() {
       if (session) {
         setUserEmail(session.user?.email || null)
         setIsAuthenticated(true)
+        // Check if this is a first-time user
+        const storedName = localStorage.getItem(`userName_${session.user?.email}`)
+        if (!storedName) {
+          setShowNameModal(true)
+        } else {
+          setUserName(storedName)
+        }
+        // Load programs if user is authenticated
+        loadUserPrograms()
       }
     })
     
@@ -115,34 +143,161 @@ function App() {
       subscription.unsubscribe()
     }
   }, [])
+  
+  // Load user programs from Supabase with fallback to local storage
+  const loadUserPrograms = async () => {
+    try {
+      setIsLoading(true)
+      const userPrograms = await fetchUserPrograms()
+      
+      if (userPrograms && userPrograms.length > 0) {
+        setPrograms(userPrograms)
+        setStatus('Programs loaded from Supabase')
+      } else {
+        // Fall back to local storage if no programs in Supabase
+        const localPrograms = listPrograms()
+        setPrograms(localPrograms)
+        if (localPrograms.length > 0) {
+          setStatus('Programs loaded from local storage')
+        } else {
+          setStatus('No saved programs found')
+        }
+      }
+    } catch (error) {
+      console.error('Error loading programs:', error)
+      // Fall back to local storage on error
+      const localPrograms = listPrograms()
+      setPrograms(localPrograms)
+      setStatus('Using local storage (Supabase unavailable)')
+    } finally {
+      setIsLoading(false)
+    }
+  }
 
   const preview = (text: string) => text.split('\n')[0]?.slice(0, 60) || ''
 
-  const loadProgram = useCallback((id: string) => {
-    const p = getProgram(id)
-    if (!p) return
-    setCurrentId(p.id)
-    setName(p.name)
-    setSql(p.sql)
-    setDirty(false)
+  const loadProgram = useCallback(async (id: string) => {
+    try {
+      setIsLoading(true)
+      setStatus('Loading program...')
+      
+      // First try to load from Supabase
+      const p = await fetchProgramById(id)
+      
+      if (p) {
+        // Program found in Supabase
+        setCurrentId(p.id)
+        setName(p.name)
+        setSql(p.sql)
+        setDirty(false)
+        setStatus('Program loaded from Supabase')
+      } else {
+        // If not found in Supabase, try local storage
+        const localProgram = getProgram(id)
+        if (localProgram) {
+          setCurrentId(localProgram.id)
+          setName(localProgram.name)
+          setSql(localProgram.sql)
+          setDirty(false)
+          setStatus('Program loaded from local storage')
+        } else {
+          setStatus('Program not found')
+        }
+      }
+    } catch (error) {
+      console.error('Error loading program:', error)
+      
+      // Try local storage on error
+      const localProgram = getProgram(id)
+      if (localProgram) {
+        setCurrentId(localProgram.id)
+        setName(localProgram.name)
+        setSql(localProgram.sql)
+        setDirty(false)
+        setStatus('Program loaded from local storage (Supabase error)')
+      } else {
+        setStatus('Error loading program')
+      }
+    } finally {
+      setIsLoading(false)
+    }
   }, [])
 
-  const handleSave = useCallback(() => {
-    console.log('[SQL Editor] Save clicked')
-    const saved = saveProgram({ id: currentId ?? undefined, name: name.trim() || 'Untitled', sql })
-    setCurrentId(saved.id)
-    setPrograms(listPrograms())
-    setDirty(false)
+  const handleSave = useCallback(async () => {
+    try {
+      console.log('[SQL Editor] Save clicked')
+      setStatus('Saving...')
+      setIsLoading(true)
+      const saved = await saveUserProgram({ id: currentId ?? undefined, name: name.trim() || 'Untitled', sql })
+      if (saved) {
+        setCurrentId(saved.id)
+        await loadUserPrograms()
+        setDirty(false)
+        setStatus('Saved')
+      } else {
+        // Fall back to local storage if Supabase fails
+        const localProgram = saveProgram({
+          id: currentId ?? undefined,
+          name: name.trim() || 'Untitled',
+          sql
+        })
+        setCurrentId(localProgram.id)
+        const localPrograms = listPrograms()
+        setPrograms(localPrograms)
+        setDirty(false)
+        setStatus('Saved locally')
+      }
+    } catch (error: any) {
+      console.error('Error saving program:', error)
+      // Fall back to local storage
+      const localProgram = saveProgram({
+        id: currentId ?? undefined,
+        name: name.trim() || 'Untitled',
+        sql
+      })
+      setCurrentId(localProgram.id)
+      const localPrograms = listPrograms()
+      setPrograms(localPrograms)
+      setDirty(false)
+      setStatus('Saved locally (Supabase error)')
+    } finally {
+      setIsLoading(false)
+    }
   }, [currentId, name, sql])
 
-  const handleDelete = useCallback(() => {
+  const handleDelete = useCallback(async () => {
     if (!currentId) return
-    deleteProgram(currentId)
-    setPrograms(listPrograms())
-    setCurrentId(null)
-    setName('Untitled')
-    setSql('SELECT * FROM employees;')
-    setDirty(false)
+    try {
+      setStatus('Deleting...')
+      setIsLoading(true)
+      // Try to delete from Supabase
+      const success = await deleteUserProgram(currentId)
+      
+      if (success) {
+        await loadUserPrograms()
+        setStatus('Deleted')
+      } else {
+        // Fall back to local storage if Supabase fails
+        deleteProgram(currentId)
+        const localPrograms = listPrograms()
+        setPrograms(localPrograms)
+        setStatus('Program deleted locally (Supabase unavailable)')
+      }
+      
+      setCurrentId(null)
+      setName('Untitled')
+      setSql('SELECT * FROM employees;')
+      setDirty(false)
+    } catch (error) {
+      console.error('Error deleting program:', error)
+      // Fall back to local storage
+      deleteProgram(currentId)
+      const localPrograms = listPrograms()
+      setPrograms(localPrograms)
+      setStatus('Program deleted locally (Supabase error)')
+    } finally {
+      setIsLoading(false)
+    }
   }, [currentId])
 
   const handleRun = useCallback(async () => {
@@ -177,11 +332,17 @@ function App() {
   useEffect(() => {
     if (!dirty) return
     if (autoSaveTimer.current) window.clearTimeout(autoSaveTimer.current)
-    autoSaveTimer.current = window.setTimeout(() => {
-      const saved = saveProgram({ id: currentId ?? undefined, name: name.trim() || 'Untitled', sql })
-      setCurrentId(saved.id)
-      setPrograms(listPrograms())
-      setDirty(false)
+    autoSaveTimer.current = window.setTimeout(async () => {
+      try {
+        const saved = await saveUserProgram({ id: currentId ?? undefined, name: name.trim() || 'Untitled', sql })
+        if (saved) {
+          setCurrentId(saved.id)
+          await loadUserPrograms()
+          setDirty(false)
+        }
+      } catch (error) {
+        console.error('Error auto-saving program:', error)
+      }
     }, 800)
     return () => {
       if (autoSaveTimer.current) window.clearTimeout(autoSaveTimer.current)
@@ -232,6 +393,31 @@ function App() {
       console.error('Error signing out:', error.message)
     }
   }
+
+  const handleNameSubmit = async (enteredName: string) => {
+    try {
+      // Update user metadata in Supabase
+      const { error } = await supabase.auth.updateUser({
+        data: { name: enteredName }
+      });
+      
+      if (error) throw error;
+      
+      // Update local state and storage
+      setUserName(enteredName);
+      localStorage.setItem(`userName_${userEmail}`, enteredName);
+      setShowNameModal(false);
+      console.log('User name updated successfully in Supabase');
+    } catch (error: any) {
+      console.error('Error updating user name in Supabase:', error.message);
+      // Still update local state even if Supabase update fails
+      setUserName(enteredName);
+      localStorage.setItem(`userName_${userEmail}`, enteredName);
+      setShowNameModal(false);
+    }
+  }
+
+
 
   return (
     <div className="app">
@@ -285,13 +471,14 @@ function App() {
           <div className="status" title="Execution status">{status}</div>
           <input type="file" accept=".sqlite,.db,.sqlite3,application/octet-stream" onChange={importDb} />
           <button type="button" title="Export" onClick={exportDb}>⭳</button>
-          <button type="button" title="Save" onClick={handleSave}>💾</button>
+          <button type="button" title="Save" onClick={handleSave} disabled={isLoading}>💾</button>
           <button type="button" title="Reset" onClick={async () => { setStatus('Resetting DB...'); await resetDatabase(); setStatus('Idle') }}>⟳</button>
           <button type="button" className="run" title="Run (Ctrl+Enter)" onClick={handleRun} disabled={!isEngineLoaded()}>▶</button>
           <button type="button" className="ai-toggle" onClick={() => setChatOpen((v) => !v)}>
             {chatOpen ? '🤖 Hide AI' : '✨ AI Assistant'}
           </button>
           <div className="user-profile">
+            <span className="user-name-display">{userName || 'No name'}</span>
             <span className="user-email">{userEmail}</span>
             <button type="button" className="sign-out" onClick={handleSignOut}>Sign Out</button>
           </div>
@@ -309,7 +496,7 @@ function App() {
         </div>
         <div className="results-wrap">
           <ResultView exec={exec} error={error} />
-        </div>
+      </div>
       </main>
       {chatOpen && (
         <aside className="chat-panel open">
@@ -348,7 +535,7 @@ function App() {
                         }}
                       >
                         Apply Code to Editor
-                      </button>
+        </button>
                     )}
                   </div>
                 ) : (
@@ -376,10 +563,18 @@ function App() {
                 setAiThinking(false)
               }
             }}>➤</button>
-          </div>
+      </div>
         </aside>
       )}
       {sidebarOpen && <div className="backdrop" onClick={() => setSidebarOpen(false)} />}
+      
+      {/* Name Entry Modal for First-Time Users */}
+      <NameEntryModal
+        isOpen={showNameModal}
+        onClose={() => setShowNameModal(false)}
+        onSubmit={handleNameSubmit}
+        userEmail={userEmail || ''}
+      />
       </>
       )}
     </div>

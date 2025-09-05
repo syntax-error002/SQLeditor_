@@ -1,6 +1,20 @@
-# React + TypeScript + Vite
+# SQL Editor with Supabase Integration
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+This application is a SQL editor that allows users to write, save, and execute SQL queries. It uses Supabase for authentication and storing user programs.
+
+## Setup
+
+1. Clone the repository
+2. Install dependencies with `npm install`
+3. Create a `.env` file with your Supabase credentials:
+
+```
+VITE_SUPABASE_URL=your-supabase-url
+VITE_SUPABASE_ANON_KEY=your-supabase-anon-key
+```
+
+4. **Important**: Set up the required Supabase table by following the instructions in [SUPABASE_SETUP.md](./SUPABASE_SETUP.md)
+5. Run the development server with `npm run dev`
 
 Currently, two official plugins are available:
 

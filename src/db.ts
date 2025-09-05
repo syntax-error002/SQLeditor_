@@ -18,6 +18,16 @@ CREATE TABLE IF NOT EXISTS employees (
   department_id INTEGER,
   FOREIGN KEY(department_id) REFERENCES departments(id)
 );
+
+CREATE TABLE IF NOT EXISTS user_sql_codes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  code TEXT NOT NULL,
+  user_name TEXT NOT NULL,
+  user_email TEXT NOT NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
 `;
 
 const SAMPLE_DATA = `
@@ -120,6 +130,91 @@ export function exportDatabase(): Uint8Array | null {
 export async function importDatabase(data: Uint8Array): Promise<void> {
   const SQL = await ensureSqlJs();
   dbInstance = new SQL.Database(data);
+}
+
+// User SQL Code Management Functions
+export type UserSqlCode = {
+  id: number;
+  title: string;
+  code: string;
+  user_name: string;
+  user_email: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export async function saveUserSqlCode(
+  title: string,
+  code: string,
+  userName: string,
+  userEmail: string
+): Promise<number> {
+  const db = await getDatabase();
+  const stmt = db.prepare(`
+    INSERT INTO user_sql_codes (title, code, user_name, user_email, updated_at)
+    VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
+  `);
+  stmt.run([title, code, userName, userEmail]);
+  stmt.free();
+  
+  // Get the inserted ID
+  const result = db.exec("SELECT last_insert_rowid() as id");
+  return result[0].values[0][0] as number;
+}
+
+export async function getUserSqlCodes(userEmail?: string): Promise<UserSqlCode[]> {
+  const db = await getDatabase();
+  let sql = "SELECT * FROM user_sql_codes";
+  let params: any[] = [];
+  
+  if (userEmail) {
+    sql += " WHERE user_email = ?";
+    params = [userEmail];
+  }
+  
+  sql += " ORDER BY updated_at DESC";
+  
+  const stmt = db.prepare(sql);
+  const result = stmt.all(params);
+  stmt.free();
+  
+  return result as UserSqlCode[];
+}
+
+export async function updateUserSqlCode(
+  id: number,
+  title: string,
+  code: string,
+  userEmail: string
+): Promise<boolean> {
+  const db = await getDatabase();
+  const stmt = db.prepare(`
+    UPDATE user_sql_codes 
+    SET title = ?, code = ?, updated_at = CURRENT_TIMESTAMP
+    WHERE id = ? AND user_email = ?
+  `);
+  const result = stmt.run([title, code, id, userEmail]);
+  stmt.free();
+  
+  return result.changes > 0;
+}
+
+export async function deleteUserSqlCode(id: number, userEmail: string): Promise<boolean> {
+  const db = await getDatabase();
+  const stmt = db.prepare("DELETE FROM user_sql_codes WHERE id = ? AND user_email = ?");
+  const result = stmt.run([id, userEmail]);
+  stmt.free();
+  
+  return result.changes > 0;
+}
+
+export async function getUserSqlCodeById(id: number, userEmail: string): Promise<UserSqlCode | null> {
+  const db = await getDatabase();
+  const stmt = db.prepare("SELECT * FROM user_sql_codes WHERE id = ? AND user_email = ?");
+  const result = stmt.get([id, userEmail]);
+  stmt.free();
+  
+  return result as UserSqlCode | null;
 }
 
 

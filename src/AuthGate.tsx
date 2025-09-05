@@ -8,6 +8,7 @@ interface AuthGateProps {
 const AuthGate = ({ onClose }: AuthGateProps) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [name, setName] = useState('');
   const [view, setView] = useState<'sign-in' | 'sign-up' | 'forgot-password'>('sign-in');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -66,7 +67,15 @@ const AuthGate = ({ onClose }: AuthGateProps) => {
     
     try {
       // Add timeout to prevent hanging on network issues
-      const signUpPromise = supabase.auth.signUp({ email, password });
+      const signUpPromise = supabase.auth.signUp({ 
+        email, 
+        password,
+        options: {
+          data: {
+            name: name
+          }
+        }
+      });
       const timeoutPromise = new Promise((_, reject) => 
         setTimeout(() => reject(new Error('Connection timed out. Please check your internet connection.')), 10000)
       );
@@ -215,6 +224,16 @@ const AuthGate = ({ onClose }: AuthGateProps) => {
             {success && <div className="success">{success}</div>}
             
             <form onSubmit={handleSignUp}>
+              <label htmlFor="name">Name</label>
+              <input 
+                id="name"
+                type="text" 
+                value={name} 
+                onChange={(e) => setName(e.target.value)} 
+                placeholder="Your name" 
+                required 
+              />
+              
               <label htmlFor="email">Email</label>
               <input 
                 id="email"
