@@ -1,84 +1,76 @@
-# SQL Editor with Supabase Integration
+# SQLeditor_
 
-This application is a SQL editor that allows users to write, save, and execute SQL queries. It uses Supabase for authentication and storing user programs.
+[![Website](https://img.shields.io/badge/Live-Demo-blue?style=flat-square)](https://sqleditor-gray.vercel.app)
 
-## Setup
+## 🚀 Overview
 
-1. Clone the repository
-2. Install dependencies with `npm install`
-3. Create a `.env` file with your Supabase credentials:
+SQLeditor_ is a modern, interactive SQL editor built with TypeScript. It provides a user-friendly interface to write, execute, and visualize SQL queries with instant feedback.
 
-```
-VITE_SUPABASE_URL=your-supabase-url
-VITE_SUPABASE_ANON_KEY=your-supabase-anon-key
-```
+## ✨ Features
 
-4. **Important**: Set up the required Supabase table by following the instructions in [SUPABASE_SETUP.md](./SUPABASE_SETUP.md)
-5. Run the development server with `npm run dev`
+- **Interactive SQL Query Editor**: Write SQL queries with syntax highlighting and auto-completion.
+- **Real-Time Execution**: See query results instantly as you type.
+- **Table Visualization**: View query output in well-formatted tables.
+- **Multiple Database Support**: Connect and query different database engines (customize as needed).
+- **Dark/Light Theme Toggle**: Switch between UI themes for comfort.
+- **Save & Share Queries**: Save your favorite queries and share links with others.
 
-Currently, two official plugins are available:
+## 🖥️ Demo
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+Try the live demo: [SQLeditor_ Demo](https://sqleditor-gray.vercel.app)
 
-## Expanding the ESLint configuration
+## 🛠️ Getting Started
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+To run SQLeditor_ locally:
 
-```js
-export default tseslint.config([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+### Prerequisites
 
-      // Remove tseslint.configs.recommended and replace with this
-      ...tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      ...tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      ...tseslint.configs.stylisticTypeChecked,
+- Node.js >= 16.x
+- npm or yarn
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+### Installation
+
+```bash
+git clone https://github.com/syntax-error002/SQLeditor_.git
+cd SQLeditor_
+npm install
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+### Running Locally
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default tseslint.config([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm run dev
+# or
+yarn dev
 ```
-\n# SQLeditor_\n
+
+Visit `http://localhost:3000` in your browser.
+
+## ⚙️ Usage
+
+1. Type your SQL queries in the editor.
+2. Press the "Run" button or use the shortcut <kbd>Ctrl</kbd> + <kbd>Enter</kbd>.
+3. View results and adjust your query as needed.
+4. Save or copy your queries for future use.
+
+## 📦 Project Structure
+
+```
+src/
+  ├── components/     # React components for UI
+  ├── pages/          # Next.js pages
+  ├── utils/          # Utility functions
+  └── styles/         # CSS/SCSS files
+```
+
+## 🧑‍💻 Contributing
+
+1. Fork the repository.
+2. Create a new branch: `git checkout -b feature/your-feature`
+3. Make your changes and commit: `git commit -m 'Add some feature'`
+4. Push to your branch and open a Pull Request.
+
+## 💬 Feedback & Support
+
+- For issues, open a [GitHub Issue](https://github.com/syntax-error002/SQLeditor_/issues)
+- For questions, reach out via [Discussions](#) or contact the maintainer.
