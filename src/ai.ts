@@ -1,5 +1,5 @@
 const API_KEY_STORAGE = 'ai_api_key_v1'
-const DEFAULT_API_KEY = 'AIzaSyBxoutyzh5d9HgsoTRvTXomv2jNFYBkOpo'
+const DEFAULT_API_KEY = 'ADD_API'
 
 export function getAiApiKey(): string | null {
   return localStorage.getItem(API_KEY_STORAGE) || DEFAULT_API_KEY
