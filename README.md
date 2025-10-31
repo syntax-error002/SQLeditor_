@@ -14,10 +14,8 @@ SQLeditor_ is a modern, interactive SQL editor built with TypeScript. It provide
 - **Multiple Database Support**: Connect and query different database engines (customize as needed).
 - **Dark/Light Theme Toggle**: Switch between UI themes for comfort.
 - **Save & Share Queries**: Save your favorite queries and share links with others.
+-**Ai rich features**
 
-## 🖥️ Demo
-
-Try the live demo: [SQLeditor_ Demo](https://sqleditor-gray.vercel.app)
 
 ## 🛠️ Getting Started
 
