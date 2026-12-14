@@ -1164,3 +1164,143 @@ button:hover {
 .auth-row { margin: 22px 0; }
 .primary.xl { padding: 18px 20px; margin-top: 8px; }
 .auth-switch { margin-top: 28px; }
+
+/* ===== Additions: schema panel, buttons, assistant settings ===== */
+.program-list li > .program-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  background: transparent;
+  border: none;
+  color: inherit;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+}
+
+.sidebar-empty {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.schema-header {
+  margin-top: 20px;
+}
+
+.schema-list {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+}
+
+.schema-list > li {
+  margin-bottom: 10px;
+}
+
+.schema-list ul {
+  list-style: none;
+  padding-left: 12px;
+  margin: 4px 0 0;
+}
+
+.schema-table {
+  background: transparent;
+  border: none;
+  color: var(--accent-2);
+  font-weight: 600;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+}
+
+.schema-table:hover {
+  text-decoration: underline;
+}
+
+.schema-column {
+  font-size: 12px;
+  color: var(--text);
+  line-height: 1.7;
+}
+
+.schema-type {
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+}
+
+.sidebar-footer {
+  margin-top: 24px;
+  font-size: 13px;
+}
+
+.sidebar-footer a {
+  color: var(--accent);
+}
+
+td.null-cell {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.toolbar .sign-in {
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  background: transparent;
+}
+
+.auth-wrapper {
+  position: relative;
+}
+
+.back-to-editor {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 20;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+.ai-settings {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: var(--text);
+  font-size: 14px;
+}
+
+.ai-settings a {
+  color: var(--accent);
+}
+
+.ai-settings label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--muted);
+}
+
+.ai-settings input {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.ai-settings-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.ai-response ul,
+.ai-response ol {
+  padding-left: 20px;
+}

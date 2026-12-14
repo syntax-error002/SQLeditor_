@@ -1,8 +1,18 @@
-# Supabase Setup Instructions
+# Optional: cloud sync with Supabase
 
-## Setting Up the User Programs Table
+SQLeditor_ works fully without this. Set it up only if you want people to sign in and sync their saved queries across devices.
 
-The application requires a `user_programs` table in your Supabase project. Follow these steps to create it:
+## 1. Add your keys
+
+```bash
+cp .env.example .env
+```
+
+Fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from your Supabase project's API settings, then restart `npm run dev`. A **Sign in to sync** button appears in the toolbar. `.env` is git-ignored, so your keys stay out of the repo.
+
+## 2. Create the user programs table
+
+Cloud sync needs a `user_programs` table in your Supabase project. Follow these steps to create it:
 
 1. Log in to your Supabase dashboard at https://app.supabase.com
 2. Select your project

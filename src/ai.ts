@@ -1,90 +1,97 @@
-const API_KEY_STORAGE = 'ai_api_key_v1'
-const DEFAULT_API_KEY = 'ADD_API'
+/**
+ * Optional AI assistant powered by Google's Gemini API.
+ *
+ * Each user brings their own API key (free from Google AI Studio). The key is
+ * kept in this browser's localStorage and sent only to Google's API.
+ */
+const API_KEY_STORAGE = 'ai_api_key_v1';
+const MODEL_STORAGE = 'ai_model_v1';
+export const DEFAULT_MODEL = 'gemini-2.5-flash';
+const API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
+
+export type ChatMessage = { role: 'user' | 'model'; text: string };
 
 export function getAiApiKey(): string | null {
-  return localStorage.getItem(API_KEY_STORAGE) || DEFAULT_API_KEY
+  const key = localStorage.getItem(API_KEY_STORAGE)?.trim();
+  return key ? key : null;
 }
 
 export function setAiApiKey(key: string): void {
-  localStorage.setItem(API_KEY_STORAGE, key)
+  const trimmed = key.trim();
+  if (trimmed) localStorage.setItem(API_KEY_STORAGE, trimmed);
+  else localStorage.removeItem(API_KEY_STORAGE);
 }
 
-export type AiGenerateOptions = {
-  prompt: string
-  schemaHint?: string
+export function getAiModel(): string {
+  return localStorage.getItem(MODEL_STORAGE)?.trim() || DEFAULT_MODEL;
 }
 
-function extractSql(text: string): string {
-  // Try to find ```sql ... ``` block
-  const codeFence = text.match(/```sql[\s\S]*?```/i)
-  if (codeFence) {
-    return codeFence[0].replace(/```sql/i, '').replace(/```$/, '').trim()
+export function setAiModel(model: string): void {
+  const trimmed = model.trim();
+  if (trimmed && trimmed !== DEFAULT_MODEL) localStorage.setItem(MODEL_STORAGE, trimmed);
+  else localStorage.removeItem(MODEL_STORAGE);
+}
+
+/** Pull SQL out of a model reply: a ```sql block, any fenced block, or the whole text. */
+export function extractSql(text: string): string {
+  const sqlFence = text.match(/```sql\s*\n?([\s\S]*?)```/i);
+  if (sqlFence) return sqlFence[1].trim();
+  const anyFence = text.match(/```[a-z0-9_-]*\s*\n?([\s\S]*?)```/i);
+  if (anyFence) return anyFence[1].trim();
+  return text.trim();
+}
+
+export function systemPrompt(schema: string): string {
+  return [
+    'You are a friendly SQL tutor inside a browser SQL playground that runs SQLite.',
+    'Answer clearly and briefly. When you write SQL, it must run on SQLite, and put it in a ```sql code block.',
+    schema ? `The current database schema is:\n${schema}` : 'The database is currently empty.',
+  ].join('\n');
+}
+
+/** Build the Gemini request body. Gemini conversations must start with a user turn. */
+export function buildChatRequest(messages: ChatMessage[], schema: string) {
+  const firstUser = messages.findIndex((m) => m.role === 'user');
+  const turns = firstUser === -1 ? [] : messages.slice(firstUser);
+  return {
+    systemInstruction: { parts: [{ text: systemPrompt(schema) }] },
+    contents: turns.map((m) => ({ role: m.role, parts: [{ text: m.text }] })),
+    generationConfig: { temperature: 0.3, maxOutputTokens: 1024 },
+  };
+}
+
+export class MissingApiKeyError extends Error {
+  constructor() {
+    super('Add your Gemini API key to use the assistant.');
+    this.name = 'MissingApiKeyError';
   }
-  // Fallback: first fenced block
-  const anyFence = text.match(/```[\s\S]*?```/)
-  if (anyFence) return anyFence[0].replace(/```/g, '').trim()
-  return text.trim()
 }
 
-export async function generateSql(options: AiGenerateOptions): Promise<string> {
-  const apiKey = getAiApiKey()
-  if (!apiKey) throw new Error('Missing AI API key')
+type GeminiResponse = {
+  candidates?: { content?: { parts?: { text?: string }[] } }[];
+  error?: { message?: string };
+};
 
-  const system = `You are an expert SQL generator for SQLite. \n` +
-    `Return ONLY executable SQL statements compatible with SQLite. \n` +
-    `No explanations. If multiple statements, separate with semicolons.`
+export async function chat(messages: ChatMessage[], schema = '', fetchImpl: typeof fetch = fetch): Promise<string> {
+  const apiKey = getAiApiKey();
+  if (!apiKey) throw new MissingApiKeyError();
 
-  const user = `Task: ${options.prompt}\n` +
-    (options.schemaHint ? `\nSchema hint:\n${options.schemaHint}` : '')
-
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
+  const res = await fetchImpl(`${API_BASE}/${encodeURIComponent(getAiModel())}:generateContent`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [
-        { role: 'user', parts: [{ text: system + '\n\n' + user }] }
-      ],
-      generationConfig: { temperature: 0.2, maxOutputTokens: 512 }
-    })
-  })
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+    body: JSON.stringify(buildChatRequest(messages, schema)),
+  });
 
+  let data: GeminiResponse = {};
+  try {
+    data = (await res.json()) as GeminiResponse;
+  } catch {
+    // fall through to the status check below
+  }
   if (!res.ok) {
-    const msg = await res.text()
-    throw new Error(`AI request failed: ${res.status} ${msg}`)
+    throw new Error(`AI request failed (${res.status}): ${data.error?.message ?? res.statusText}`);
   }
-  const data = await res.json()
-  const text: string = data?.candidates?.[0]?.content?.parts?.[0]?.text || ''
-  if (!text) throw new Error('Empty AI response')
-  return extractSql(text)
+  const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
+  if (!text.trim()) throw new Error('The assistant returned an empty answer. Try rephrasing.');
+  return text.trim();
 }
-
-export async function generateSqlWithTyping(options: AiGenerateOptions, onChunk: (text: string) => void): Promise<void> {
-  const full = await generateSql(options)
-  // Simulate typing effect
-  const tokens = full.split(/(\s+)/)
-  let buffer = ''
-  for (const t of tokens) {
-    buffer += t
-    onChunk(buffer)
-    await new Promise((r) => setTimeout(r, Math.min(40 + Math.random()*40, 90)))
-  }
-}
-
-export type ChatMessage = { role: 'user' | 'model'; text: string }
-
-export async function chat(messages: ChatMessage[]): Promise<string> {
-  const apiKey = getAiApiKey()
-  if (!apiKey) throw new Error('Missing AI API key')
-  const contents = messages.map((m) => ({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.text }] }))
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ contents, generationConfig: { temperature: 0.3, maxOutputTokens: 512 } })
-  })
-  if (!res.ok) throw new Error(`AI chat failed: ${res.status} ${await res.text()}`)
-  const data = await res.json()
-  const text: string = data?.candidates?.[0]?.content?.parts?.[0]?.text || ''
-  return text.trim()
-}
-
-
