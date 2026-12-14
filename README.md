@@ -1,74 +1,91 @@
-# SQLeditor_
+# 🗄️ SQLeditor_: a SQL playground in your browser
 
-[![Website](https://img.shields.io/badge/Live-Demo-blue?style=flat-square)](https://sqleditor-gray.vercel.app)
+[![CI](https://github.com/syntax-error002/SQLeditor_/actions/workflows/ci.yml/badge.svg)](https://github.com/syntax-error002/SQLeditor_/actions/workflows/ci.yml)
+[![Live demo](https://img.shields.io/badge/demo-live-6c8cff.svg)](https://syntax-error002.github.io/SQLeditor_/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![SQLite in WebAssembly](https://img.shields.io/badge/SQLite-WebAssembly-003B57.svg)
 
-## 🚀 Overview
+**Practise SQL with a real SQLite database that runs entirely in your browser.** No install, no server, no account. Open the page, write a query, press <kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + <kbd>Enter</kbd>.
 
-SQLeditor_ is a modern, interactive SQL editor built with TypeScript. It provides a user-friendly interface to write, execute, and visualize SQL queries with instant feedback.
+### 👉 [Open the playground](https://syntax-error002.github.io/SQLeditor_/)
 
-## ✨ Features
+---
 
-- **Interactive SQL Query Editor**: Write SQL queries with syntax highlighting and auto-completion.
-- **Real-Time Execution**: See query results instantly as you type.
-- **Table Visualization**: View query output in well-formatted tables.
-- **Multiple Database Support**: Connect and query different database engines (customize as needed).
-- **Dark/Light Theme Toggle**: Switch between UI themes for comfort.
-- **Save & Share Queries**: Save your favorite queries and share links with others.
--**Ai rich features**
+## Features
 
+- **Real SQLite** compiled to WebAssembly ([sql.js](https://github.com/sql-js/sql.js)): joins, CTEs, window functions, foreign keys, the lot.
+- **Sample data to start with:** `employees` and `departments` tables, reset any time.
+- **VS Code's editor:** [Monaco](https://microsoft.github.io/monaco-editor/) with SQL highlighting. Select part of the script to run just that part.
+- **Schema explorer:** every table and column in the sidebar, updated as you `CREATE` and `ALTER`. Click a table to query it.
+- **Saved queries:** <kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + <kbd>S</kbd> saves to your browser, and edits auto-save.
+- **Bring your own database:** open any `.sqlite` / `.db` file, and download your work as a `.sqlite` file.
+- **Optional AI tutor:** ask questions in plain English and get SQLite queries you can apply with one click. It sees your schema, uses Google's Gemini API with your own free key, and the key never leaves your browser except to call Google.
+- **Optional cloud sync:** connect a Supabase project and users can sign in to sync saved queries ([setup guide](SUPABASE_SETUP.md)).
 
-## 🛠️ Getting Started
+## Try these
 
-To run SQLeditor_ locally:
+```sql
+-- Highest paid person in each department (window function)
+SELECT department, name, salary FROM (
+  SELECT d.name AS department, e.name, e.salary,
+         RANK() OVER (PARTITION BY d.id ORDER BY e.salary DESC) AS r
+  FROM employees e JOIN departments d ON d.id = e.department_id
+) WHERE r = 1;
 
-### Prerequisites
+-- Make your own table
+CREATE TABLE habits (id INTEGER PRIMARY KEY, name TEXT, streak INTEGER DEFAULT 0);
+INSERT INTO habits (name) VALUES ('Leetcode'), ('Gym');
+SELECT * FROM habits;
+```
 
-- Node.js >= 16.x
-- npm or yarn
-
-### Installation
+## Run it locally
 
 ```bash
 git clone https://github.com/syntax-error002/SQLeditor_.git
 cd SQLeditor_
 npm install
+npm run dev          # http://localhost:5173
 ```
 
-### Running Locally
+| Command | What it does |
+|---|---|
+| `npm test` | Vitest suite: SQLite engine, safe Markdown rendering, AI client, storage and the app itself |
+| `npm run lint` | ESLint |
+| `npm run build` | Type-check and build into `dist/` |
 
-```bash
-npm run dev
-# or
-yarn dev
-```
+Cloud sync is off unless you add Supabase keys: `cp .env.example .env` and follow [SUPABASE_SETUP.md](SUPABASE_SETUP.md).
 
-Visit `http://localhost:3000` in your browser.
-
-## ⚙️ Usage
-
-1. Type your SQL queries in the editor.
-2. Press the "Run" button or use the shortcut <kbd>Ctrl</kbd> + <kbd>Enter</kbd>.
-3. View results and adjust your query as needed.
-4. Save or copy your queries for future use.
-
-## 📦 Project Structure
+## How it works
 
 ```
 src/
-  ├── components/     # React components for UI
-  ├── pages/          # Next.js pages
-  ├── utils/          # Utility functions
-  └── styles/         # CSS/SCSS files
+├── App.tsx              # UI: editor, results, sidebar, assistant
+├── db.ts                # sql.js engine: run queries, schema, import/export
+├── ai.ts                # Gemini client (key in localStorage, sent as a header)
+├── markdown.ts          # Escapes everything first, then adds basic formatting
+├── storage.ts           # Saved queries in localStorage
+├── supabase.ts          # Optional cloud client, only created when configured
+└── supabasePrograms.ts  # Cloud sync for saved queries
 ```
 
-## 🧑‍💻 Contributing
+A few details that matter:
 
-1. Fork the repository.
-2. Create a new branch: `git checkout -b feature/your-feature`
-3. Make your changes and commit: `git commit -m 'Add some feature'`
-4. Push to your branch and open a Pull Request.
+- **Safe AI output.** Assistant replies are HTML-escaped before any formatting is applied, so a reply can't inject markup or scripts into the page.
+- **The wasm file always matches sql.js.** It's imported from the installed package instead of copied into `public/`.
+- **Works on any static host.** Relative asset paths mean the same build runs on GitHub Pages, Vercel or Netlify.
 
-## 💬 Feedback & Support
+## Contributing
 
-- For issues, open a [GitHub Issue](https://github.com/syntax-error002/SQLeditor_/issues)
-- For questions, reach out via [Discussions](#) or contact the maintainer.
+Issues and pull requests are welcome. Ideas:
+
+- [ ] More sample datasets (e-commerce, cricket stats)
+- [ ] Export results as CSV
+- [ ] Practice challenges with expected output
+
+Please run `npm test` and `npm run lint` before opening a PR.
+
+## License
+
+[MIT](LICENSE) © Shaswat Kureel
+
+If this helped you learn SQL, a ⭐ helps other learners find it.

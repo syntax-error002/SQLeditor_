@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { supabase } from './supabase';
+import { requireSupabase } from './supabase';
 
 interface AuthGateProps {
   onClose?: () => void;
 }
 
 const AuthGate = ({ onClose }: AuthGateProps) => {
+  const supabase = requireSupabase();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
@@ -24,12 +25,12 @@ const AuthGate = ({ onClose }: AuthGateProps) => {
       console.log('Attempting to sign in with Supabase...');
       // Add timeout to prevent hanging on network issues
       const signInPromise = supabase.auth.signInWithPassword({ email, password });
-      const timeoutPromise = new Promise((_, reject) => 
+      const timeoutPromise = new Promise<never>((_, reject) => 
         setTimeout(() => reject(new Error('Connection timed out. Please check your internet connection.')), 15000)
       );
       
       // Race between the sign-in and timeout
-      const { data, error } = await Promise.race([signInPromise, timeoutPromise]) as any;
+      const { data, error } = await Promise.race([signInPromise, timeoutPromise]);
       
       if (error) {
         console.error('Supabase auth error:', error);
@@ -41,7 +42,8 @@ const AuthGate = ({ onClose }: AuthGateProps) => {
         // Close the auth gate if onClose is provided
         if (onClose) setTimeout(onClose, 1000);
       }
-    } catch (error: any) {
+    } catch (caught) {
+      const error = caught as { message?: string };
       console.error('Sign in error:', error);
       if (error.message?.includes('Failed to fetch') || 
           error.message?.includes('NetworkError') || 
@@ -76,12 +78,12 @@ const AuthGate = ({ onClose }: AuthGateProps) => {
           }
         }
       });
-      const timeoutPromise = new Promise((_, reject) => 
+      const timeoutPromise = new Promise<never>((_, reject) => 
         setTimeout(() => reject(new Error('Connection timed out. Please check your internet connection.')), 10000)
       );
       
       // Race between the sign-up and timeout
-      const { data, error } = await Promise.race([signUpPromise, timeoutPromise]) as any;
+      const { data, error } = await Promise.race([signUpPromise, timeoutPromise]);
       
       if (error) throw error;
       
@@ -90,7 +92,8 @@ const AuthGate = ({ onClose }: AuthGateProps) => {
         // Switch to sign-in view after successful signup
         setTimeout(() => setView('sign-in'), 3000);
       }
-    } catch (error: any) {
+    } catch (caught) {
+      const error = caught as { message?: string };
       console.error('Sign up error:', error);
       if (error.message?.includes('Failed to fetch') || error.message?.includes('NetworkError')) {
         setError('Unable to connect to authentication service. Please check your internet connection and try again.');
@@ -111,18 +114,19 @@ const AuthGate = ({ onClose }: AuthGateProps) => {
     try {
       // Add timeout to prevent hanging on network issues
       const resetPromise = supabase.auth.resetPasswordForEmail(email);
-      const timeoutPromise = new Promise((_, reject) => 
+      const timeoutPromise = new Promise<never>((_, reject) => 
         setTimeout(() => reject(new Error('Connection timed out. Please check your internet connection.')), 10000)
       );
       
       // Race between the password reset and timeout
-      const { error } = await Promise.race([resetPromise, timeoutPromise]) as any;
+      const { error } = await Promise.race([resetPromise, timeoutPromise]);
       
       if (error) throw error;
       setSuccess('Check your email for the password reset link!');
       // Switch to sign-in view after successful password reset request
       setTimeout(() => setView('sign-in'), 3000);
-    } catch (error: any) {
+    } catch (caught) {
+      const error = caught as { message?: string };
       console.error('Password reset error:', error);
       if (error.message?.includes('Failed to fetch') || error.message?.includes('NetworkError')) {
         setError('Unable to connect to authentication service. Please check your internet connection and try again.');

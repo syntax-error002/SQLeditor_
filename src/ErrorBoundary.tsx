@@ -1,8 +1,8 @@
 import { Component } from 'react'
-import type { ReactNode } from 'react'
+import type { ErrorInfo, ReactNode } from 'react'
 
 type Props = { children: ReactNode }
-type State = { hasError: boolean; error: any }
+type State = { hasError: boolean; error: unknown }
 
 export default class ErrorBoundary extends Component<Props, State> {
   constructor(props: Props) {
@@ -10,11 +10,11 @@ export default class ErrorBoundary extends Component<Props, State> {
     this.state = { hasError: false, error: null }
   }
 
-  static getDerivedStateFromError(error: any): State {
+  static getDerivedStateFromError(error: unknown): State {
     return { hasError: true, error }
   }
 
-  componentDidCatch(error: any, info: any) {
+  componentDidCatch(error: unknown, info: ErrorInfo) {
     console.error('App error:', error, info)
   }
 
@@ -23,7 +23,7 @@ export default class ErrorBoundary extends Component<Props, State> {
       return (
         <div style={{ padding: 16, color: '#ff7b7b', whiteSpace: 'pre-wrap' }}>
           <h2>Something went wrong.</h2>
-          <div>{String(this.state.error?.message || this.state.error)}</div>
+          <div>{this.state.error instanceof Error ? this.state.error.message : String(this.state.error)}</div>
         </div>
       )
     }

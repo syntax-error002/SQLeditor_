@@ -1,4 +1,4 @@
-import { supabase } from './supabase';
+import { getSupabase } from './supabase';
 import type { SavedProgram } from './storage';
 
 // Declare global window property for tracking error logging
@@ -36,6 +36,8 @@ export function toSavedProgram(program: SupabaseProgram): SavedProgram {
 
 // Fetch all programs for the current user
 export async function fetchUserPrograms(): Promise<SavedProgram[]> {
+  const supabase = getSupabase();
+  if (!supabase) return [];
   try {
     const { data: session } = await supabase.auth.getSession();
     if (!session.session) {
@@ -78,6 +80,8 @@ export async function fetchUserPrograms(): Promise<SavedProgram[]> {
 
 // Get a specific program by ID
 export async function fetchProgramById(id: string): Promise<SavedProgram | null> {
+  const supabase = getSupabase();
+  if (!supabase) return null;
   try {
     const { data: session } = await supabase.auth.getSession();
     if (!session.session) {
@@ -134,6 +138,8 @@ export async function fetchProgramById(id: string): Promise<SavedProgram | null>
 
 // Create a new program or update an existing one
 export async function saveUserProgram(program: Omit<SavedProgram, 'id' | 'updatedAt'> & { id?: string }): Promise<SavedProgram | null> {
+  const supabase = getSupabase();
+  if (!supabase) return null;
   try {
     const { data: session } = await supabase.auth.getSession();
     if (!session.session) {
@@ -160,7 +166,7 @@ if (tableCheckError) {
     
     // Only show alert if user is authenticated and alert hasn't been shown yet
     if (session.session && !window.supabaseTableAlertShown) {
-      alert(`The Supabase table '${PROGRAMS_TABLE}' does not exist. Programs will be saved locally until the table is created.\n\nPlease see the SUPABASE_SETUP.md file for instructions on how to create the table.`);
+      console.warn(`The Supabase table '${PROGRAMS_TABLE}' does not exist. Programs will be saved locally until the table is created.\n\nPlease see the SUPABASE_SETUP.md file for instructions on how to create the table.`);
       window.supabaseTableAlertShown = true;
     }
   } else {
@@ -173,7 +179,7 @@ if (tableCheckError) {
     // Only show alert for authenticated users and for non-table-existence errors
     // and only once per session
     if (session.session && !window.otherSupabaseErrorAlertShown) {
-      alert(`Error connecting to Supabase: ${tableCheckError.message || 'Unknown error'}. Programs will be saved locally.`);
+      console.warn(`Error connecting to Supabase: ${tableCheckError.message || 'Unknown error'}. Programs will be saved locally.`);
       window.otherSupabaseErrorAlertShown = true;
     }
   }
@@ -232,6 +238,8 @@ if (tableCheckError) {
 
 // Delete a program
 export async function deleteUserProgram(id: string): Promise<boolean> {
+  const supabase = getSupabase();
+  if (!supabase) return false;
   try {
     const { data: session } = await supabase.auth.getSession();
     if (!session.session) {
